@@ -701,6 +701,12 @@ export interface CameraSessionConfiguration {
   previewScaleMode?: PreviewScaleMode;
 
   /**
+   * Color of the letterbox bars in `fit` mode, as `"#RRGGBB"` or `"#RRGGBBAA"` (iOS only).
+   * When omitted the bars stay clear and show whatever is behind the WebView.
+   */
+  previewBackgroundColor?: string;
+
+  /**
    * The initial zoom factor to use.
    *
    * Expressed relative to the wide-angle lens, so `1.0` is the familiar "1x" field of view on every

@@ -1,5 +1,6 @@
 import AVFoundation
 import Capacitor
+import CoreGraphics
 
 /// Configuration for a camera capture session.
 /// This struct is Sendable as all properties are value types.
@@ -45,6 +46,25 @@ public struct CameraSessionConfiguration: Sendable {
     /// whole frame (`.resizeAspect`); any other value (including `nil`) keeps
     /// the default cover behavior (`.resizeAspectFill`).
     let previewScaleMode: String?
+
+    /// Color of the letterbox bars in `fit` mode, as "#RRGGBB" or "#RRGGBBAA".
+    /// `nil` leaves the bars clear, so whatever is behind the WebView shows.
+    let previewBackgroundColor: String?
+}
+
+/// Parses "#RRGGBB" or "#RRGGBBAA" into a color for the preview layer's
+/// background. Anything else returns `nil`, which keeps the bars clear.
+public func previewLayerColor(_ hex: String?) -> CGColor? {
+    guard var digits = hex?.trimmingCharacters(in: .whitespaces), digits.hasPrefix("#") else { return nil }
+    digits.removeFirst()
+    guard digits.count == 6 || digits.count == 8, let value = UInt64(digits, radix: 16) else { return nil }
+    let rgba = digits.count == 6 ? (value << 8) | 0xFF : value
+    return CGColor(
+        red: CGFloat((rgba >> 24) & 0xFF) / 255,
+        green: CGFloat((rgba >> 16) & 0xFF) / 255,
+        blue: CGFloat((rgba >> 8) & 0xFF) / 255,
+        alpha: CGFloat(rgba & 0xFF) / 255
+    )
 }
 
 /// Maps a Capacitor plugin call to a CameraSessionConfiguration struct.
@@ -61,6 +81,7 @@ public func sessionConfigFromPluginCall(_ call: CAPPluginCall) -> CameraSessionC
     let aspectRatio = call.getString("aspectRatio")
     let captureMaxDimension = call.getInt("captureMaxDimension")
     let previewScaleMode = call.getString("previewScaleMode")
+    let previewBackgroundColor = call.getString("previewBackgroundColor")
 
     // Parse barcode types if provided
     let barcodeTypes: [AVMetadataObject.ObjectType]?
@@ -82,6 +103,7 @@ public func sessionConfigFromPluginCall(_ call: CAPPluginCall) -> CameraSessionC
         prioritizeQuality: prioritizeQuality,
         aspectRatio: aspectRatio,
         captureMaxDimension: captureMaxDimension,
-        previewScaleMode: previewScaleMode
+        previewScaleMode: previewScaleMode,
+        previewBackgroundColor: previewBackgroundColor
     )
 }
