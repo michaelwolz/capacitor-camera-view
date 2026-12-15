@@ -269,7 +269,8 @@ internal let SUPPORTED_CAMERA_DEVICE_TYPES: [AVCaptureDevice.DeviceType] = [
             // `fit` letterboxes the whole frame; the default `cover` center-crops it.
             let videoGravity: AVLayerVideoGravity =
                 configuration.previewScaleMode == "fit" ? .resizeAspect : .resizeAspectFill
-            self.attachPreview(to: webView, videoGravity: videoGravity) {
+            let barColor = previewLayerColor(configuration.previewBackgroundColor)
+            self.attachPreview(to: webView, videoGravity: videoGravity, backgroundColor: barColor) {
                 // attachPreview completes on the main thread; hop back so all
                 // session work stays serialized on the session queue.
                 self.sessionQueue.async { [weak self] in
@@ -875,10 +876,12 @@ internal let SUPPORTED_CAMERA_DEVICE_TYPES: [AVCaptureDevice.DeviceType] = [
     ///   - videoGravity: How the preview layer scales the feed into the view.
     ///     `.resizeAspectFill` (cover, default) center-crops; `.resizeAspect`
     ///     (fit) letterboxes the whole frame.
+    ///   - backgroundColor: Fills the letterbox bars; `nil` leaves them clear.
     ///   - completion: Called on the main thread once the layer is attached.
     private func attachPreview(
         to view: UIView,
         videoGravity: AVLayerVideoGravity,
+        backgroundColor: CGColor?,
         completion: @escaping () -> Void
     ) {
         DispatchQueue.main.async { [weak self] in
@@ -892,6 +895,9 @@ internal let SUPPORTED_CAMERA_DEVICE_TYPES: [AVCaptureDevice.DeviceType] = [
             // mutated on the main thread rather than the session queue.
             self.videoPreviewLayer.session = self.captureSession
             self.videoPreviewLayer.videoGravity = videoGravity
+            // Fills the letterbox bars in `fit` mode. The layer is reused, so a
+            // session without a color clears the previous one.
+            self.videoPreviewLayer.backgroundColor = backgroundColor
             self.videoPreviewLayer.frame = view.bounds
             view.layer.insertSublayer(self.videoPreviewLayer, at: 0)
 
