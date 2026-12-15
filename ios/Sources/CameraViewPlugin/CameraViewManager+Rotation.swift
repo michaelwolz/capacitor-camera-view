@@ -153,14 +153,32 @@ extension CameraViewManager {
         }
     }
 
-    /// Legacy capture orientation: mirror the preview connection's
-    /// `videoOrientation` onto the capture connection.
+    /// Legacy capture orientation: set the capture connection from the device
+    /// orientation. The preview follows the interface orientation, which a
+    /// portrait-locked app never changes, so copying it would save a landscape
+    /// photo sideways.
     @available(iOS, introduced: 16.0, deprecated: 17.0,
                message: "Uses videoOrientation; replaced by RotationCoordinator on iOS 17+")
     private func applyLegacyCaptureOrientation(to connection: AVCaptureConnection) {
-        guard let previewConnection = videoPreviewLayer.connection,
-              connection.isVideoOrientationSupported else { return }
-        connection.videoOrientation = previewConnection.videoOrientation
+        guard connection.isVideoOrientationSupported else { return }
+
+        switch UIDevice.current.orientation {
+        case .portrait:
+            connection.videoOrientation = .portrait
+        case .portraitUpsideDown:
+            connection.videoOrientation = .portraitUpsideDown
+        // Device and video landscape are mirrored: the device's landscapeLeft
+        // (home button on the right) is the video's landscapeRight.
+        case .landscapeLeft:
+            connection.videoOrientation = .landscapeRight
+        case .landscapeRight:
+            connection.videoOrientation = .landscapeLeft
+        default:
+            // faceUp, faceDown, and unknown do not say which way is up, so keep
+            // the preview's orientation.
+            guard let previewConnection = videoPreviewLayer.connection else { return }
+            connection.videoOrientation = previewConnection.videoOrientation
+        }
     }
 
     /// Legacy preview orientation: derive `videoOrientation` from the current
