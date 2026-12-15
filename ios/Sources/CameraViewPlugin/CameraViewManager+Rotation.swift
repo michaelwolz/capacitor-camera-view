@@ -104,10 +104,9 @@ extension CameraViewManager {
             // teardown; leaving the connection at its default angle is harmless.
             guard let coordinator = rotationCoordinator else { return }
 
-            // A detached preview layer makes the coordinator report a preview angle of 0.
-            let angle = videoPreviewLayer.superlayer == nil
-                ? coordinator.videoRotationAngleForHorizonLevelCapture
-                : coordinator.videoRotationAngleForHorizonLevelPreview
+            // The preview angle keeps the on-screen image upright. The capture angle is
+            // different, and using the preview angle here saves a sideways JPEG.
+            let angle = coordinator.videoRotationAngleForHorizonLevelCapture
 
             if connection.isVideoRotationAngleSupported(angle) {
                 connection.videoRotationAngle = angle
