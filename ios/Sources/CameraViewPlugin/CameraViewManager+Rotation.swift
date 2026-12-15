@@ -104,10 +104,9 @@ extension CameraViewManager {
             // teardown; leaving the connection at its default angle is harmless.
             guard let coordinator = rotationCoordinator else { return }
 
-            // A detached preview layer makes the coordinator report a preview angle of 0.
-            let angle = videoPreviewLayer.superlayer == nil
-                ? coordinator.videoRotationAngleForHorizonLevelCapture
-                : coordinator.videoRotationAngleForHorizonLevelPreview
+            // The preview angle keeps the on-screen image upright. The capture angle is
+            // different, and using the preview angle here saves a sideways JPEG.
+            let angle = coordinator.videoRotationAngleForHorizonLevelCapture
 
             if connection.isVideoRotationAngleSupported(angle) {
                 connection.videoRotationAngle = angle
@@ -154,14 +153,32 @@ extension CameraViewManager {
         }
     }
 
-    /// Legacy capture orientation: mirror the preview connection's
-    /// `videoOrientation` onto the capture connection.
+    /// Legacy capture orientation: set the capture connection from the device
+    /// orientation. The preview follows the interface orientation, which a
+    /// portrait-locked app never changes, so copying it would save a landscape
+    /// photo sideways.
     @available(iOS, introduced: 16.0, deprecated: 17.0,
                message: "Uses videoOrientation; replaced by RotationCoordinator on iOS 17+")
     private func applyLegacyCaptureOrientation(to connection: AVCaptureConnection) {
-        guard let previewConnection = videoPreviewLayer.connection,
-              connection.isVideoOrientationSupported else { return }
-        connection.videoOrientation = previewConnection.videoOrientation
+        guard connection.isVideoOrientationSupported else { return }
+
+        switch UIDevice.current.orientation {
+        case .portrait:
+            connection.videoOrientation = .portrait
+        case .portraitUpsideDown:
+            connection.videoOrientation = .portraitUpsideDown
+        // Device and video landscape are mirrored: the device's landscapeLeft
+        // (home button on the right) is the video's landscapeRight.
+        case .landscapeLeft:
+            connection.videoOrientation = .landscapeRight
+        case .landscapeRight:
+            connection.videoOrientation = .landscapeLeft
+        default:
+            // faceUp, faceDown, and unknown do not say which way is up, so keep
+            // the preview's orientation.
+            guard let previewConnection = videoPreviewLayer.connection else { return }
+            connection.videoOrientation = previewConnection.videoOrientation
+        }
     }
 
     /// Legacy preview orientation: derive `videoOrientation` from the current
